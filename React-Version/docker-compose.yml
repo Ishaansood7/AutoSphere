@@ -1,0 +1,23 @@
+# Local development database.
+# Usage: docker compose up -d mongo
+# Connection string: mongodb://127.0.0.1:27017/autosphere
+# Atlas (mongodb+srv://...) remains the hosted option; set MONGO_URI accordingly.
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: autosphere-mongo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  mongo_data:

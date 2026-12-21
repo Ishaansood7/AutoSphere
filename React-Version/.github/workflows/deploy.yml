@@ -1,0 +1,60 @@
+name: AutoSphere Deploy
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+
+jobs:
+  deploy-staging:
+    name: Build & Deploy Staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify Backend & Frontend production builds
+        run: |
+          cd Backend && npm ci --omit=dev
+          cd ../frontend && npm ci && npm run build
+      - name: Trigger staging deploy hook (when configured)
+        env:
+          STAGING_DEPLOY_WEBHOOK: ${{ secrets.STAGING_DEPLOY_WEBHOOK }}
+        run: |
+          if [ -n "$STAGING_DEPLOY_WEBHOOK" ]; then
+            curl -fsSL -X POST "$STAGING_DEPLOY_WEBHOOK"
+          else
+            echo "STAGING_DEPLOY_WEBHOOK not set; dry-run staging artifact verification passed."
+          fi
+
+  deploy-production:
+    name: Release Production (Manual Approval)
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build & verify production bundles
+        run: |
+          cd Backend && npm ci --omit=dev
+          cd ../frontend && npm ci && npm run build
+      - name: Trigger production deploy hook & smoke check (when configured)
+        env:
+          PRODUCTION_DEPLOY_WEBHOOK: ${{ secrets.PRODUCTION_DEPLOY_WEBHOOK }}
+          PRODUCTION_HEALTH_URL: ${{ secrets.PRODUCTION_HEALTH_URL }}
+        run: |
+          if [ -n "$PRODUCTION_DEPLOY_WEBHOOK" ]; then
+            curl -fsSL -X POST "$PRODUCTION_DEPLOY_WEBHOOK"
+          else
+            echo "PRODUCTION_DEPLOY_WEBHOOK not set; dry-run production release build passed."
+          fi
+          if [ -n "$PRODUCTION_HEALTH_URL" ]; then
+            sleep 10
+            curl -fsSL "$PRODUCTION_HEALTH_URL"
+          fi

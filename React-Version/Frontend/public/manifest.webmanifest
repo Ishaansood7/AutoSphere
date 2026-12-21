@@ -1,0 +1,16 @@
+{
+  "name": "AutoSphere Self-Drive Car Rentals",
+  "short_name": "AutoSphere",
+  "description": "Reserve luxury sedans, SUVs, and EVs across Ludhiana and Chandigarh in INR.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f6f4",
+  "theme_color": "#111315",
+  "icons": [
+    {
+      "src": "/Assets/Img/icon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}
